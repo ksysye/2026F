@@ -82,5 +82,9 @@
  "303619-announcement-wac-deadline": {
   "hash": "{\"due\": \"2026-12-04T00:00:00+09:00\", \"end\": null, \"title\": \"\\uae00\\uc4f0\\uae30 \\uc0c1\\ub2f4 \\ub9c8\\uac10\"}",
   "event_id": "kls20rgjosf9eierdo1qqi89ak"
+ },
+ "user-u-mwrqox5dvnsx": {
+  "hash": "site-added 수학 시험 2026-12-12 종일",
+  "event_id": "ea7mbcgethvrui6bs8fi5o273s"
  }
 }

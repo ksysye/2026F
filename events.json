@@ -360,7 +360,8 @@
     "url": null,
     "source": "announcement",
     "note": "종일",
-    "status": "unchanged"
+    "status": "unchanged",
+    "hash": "{\"due\": \"2026-12-18T00:00:00+09:00\", \"end\": null, \"title\": \"\\uc870\\uc120\\uc18c \\uacac\\ud559\"}"
   },
   {
     "key": "303619-announcement-wac-deadline",
@@ -373,6 +374,7 @@
     "url": null,
     "source": "announcement",
     "note": "종일",
-    "status": "unchanged"
+    "status": "unchanged",
+    "hash": "{\"due\": \"2026-12-04T00:00:00+09:00\", \"end\": null, \"title\": \"\\uae00\\uc4f0\\uae30 \\uc0c1\\ub2f4 \\ub9c8\\uac10\"}"
   }
 ]
