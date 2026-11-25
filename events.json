@@ -40,8 +40,19 @@
     "title": "과제 4 [Due: 2026.11.22(일)]",
     "due": "2026-11-22T23:59:59+09:00",
     "url": "https://myetl.snu.ac.kr/courses/305166/assignments/390551",
-    "status": "unchanged",
+    "status": "past",
     "hash": "{\"due\": \"2026-11-22T23:59:59+09:00\", \"title\": \"\\uacfc\\uc81c 4 [Due: 2026.11.22(\\uc77c)]\"}"
+  },
+  {
+    "key": "305166-assignment-393578",
+    "course_id": 305166,
+    "course": "2026-2 물리학 2 (009)",
+    "kind": "assignment",
+    "title": "과제 5 [Due: 2026.12.11(금)]",
+    "due": "2026-12-11T23:59:59+09:00",
+    "url": "https://myetl.snu.ac.kr/courses/305166/assignments/393578",
+    "status": "new",
+    "hash": "{\"due\": \"2026-12-11T23:59:59+09:00\", \"title\": \"\\uacfc\\uc81c 5 [Due: 2026.12.11(\\uae08)]\"}"
   },
   {
     "key": "303619-assignment-390059",
@@ -150,7 +161,7 @@
     "title": "HW#10 & 11 (Due : 11/23)",
     "due": "2026-11-23T23:59:59+09:00",
     "url": "https://myetl.snu.ac.kr/courses/305788/assignments/392231",
-    "status": "unchanged",
+    "status": "past",
     "hash": "{\"due\": \"2026-11-23T23:59:59+09:00\", \"title\": \"HW#10 & 11 (Due : 11/23)\"}"
   },
   {
