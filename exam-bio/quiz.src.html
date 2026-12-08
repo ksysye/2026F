@@ -1,0 +1,85 @@
+<title>인생개 기말 대비</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: single column quiz card, sticky topic bar */
+:root{--bg:#f6f7f4;--fg:#1d2420;--mut:#66706a;--card:#fff;--line:#dfe3dc;--acc:#1f6f5c;--accfg:#fff;--ok:#1d7a3a;--okbg:#e3f3e8;--bad:#b3261e;--badbg:#fbe7e5;--font:'Noto Sans KR',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--fg:#e8ece9;--mut:#9aa69f;--card:#1b221f;--line:#2f3a35;--acc:#4fc3a1;--accfg:#08231b;--ok:#6fd48c;--okbg:#17321f;--bad:#ff8a80;--badbg:#3a1b19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--fg:#e8ece9;--mut:#9aa69f;--card:#1b221f;--line:#2f3a35;--acc:#4fc3a1;--accfg:#08231b;--ok:#6fd48c;--okbg:#17321f;--bad:#ff8a80;--badbg:#3a1b19;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.55;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.q{font-size:18px;font-weight:500;text-wrap:pretty}.tag{font-size:12px;color:var(--mut)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;line-height:1.45}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.ox{display:flex;gap:10px}.ox button{flex:1;font-size:20px;min-height:56px}
+.fb{padding:10px 12px;border-radius:8px;font-size:15px}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+.stat b{font-size:18px}
+details{font-size:14px;color:var(--mut)}li{margin:2px 0}
+</style>
+<div class="wrap">
+ <div><h1>인생개 기말 대비</h1><div class="sub">12/10(목) 14:00 · 83동 404호 · 객관식 · 족보 PDF 기반 <span id="cnt"></span>문항</div></div>
+ <div class="bar" id="modes"></div>
+ <div class="bar"><select id="topic" aria-label="주제"></select></div>
+ <div class="stat" id="stat"></div>
+ <div class="card" id="card"></div>
+ <details><summary>시험 당일 체크</summary><ul><li>13:50까지 착석, 출석번호 16번 → 83동 404호</li><li>필기용 펜, 컴퓨터용 사인펜, 수정테이프</li><li>실물 학생증/신분증 (모바일 불가)</li><li>전 범위, 주제당 2문항, 4~5지선다</li></ul></details>
+</div>
+<script>
+const BANK=__BANK__;
+const items=BANK.items.map((x,i)=>({...x,id:i}));
+const T=BANK.topics;
+let mode="mcq",topic="all",cur=null,answered=false,prog={wrong:{},ok:{}},sess={n:0,c:0},db=null;
+const $=id=>document.getElementById(id);
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+const lp=ls("bio_prog");if(lp)prog=lp;
+let saveT=null;
+function save(){ls("bio_prog",prog);clearTimeout(saveT);saveT=setTimeout(()=>{if(db)db.doc("progress/main").set(prog).catch(()=>{})},800)}
+(async()=>{try{const c=window.claude&&await window.claude.use("db");if(!c)return;db=c;const s=await c.doc("progress/main").get();if(s.exists){const d=s.data();prog={wrong:{...d.wrong,...prog.wrong},ok:{...d.ok,...prog.ok}};stat()}}catch(e){}})();
+const MODES={mcq:"4지선다(옳지 않은 것/옳은 것)",ox:"O/X",wrong:"오답노트"};
+function renderBar(){$("modes").innerHTML="";for(const k in MODES){const b=document.createElement("button");b.textContent=MODES[k];b.className=k===mode?"on":"";b.onclick=()=>{mode=k;renderBar();next()};$("modes").appendChild(b)}}
+function renderTopics(){const s=$("topic");s.innerHTML='<option value="all">전체 주제</option>'+Object.keys(T).map(k=>`<option value="${k}">${T[k]} (${items.filter(i=>i.t===k).length})</option>`).join("");s.onchange=()=>{topic=s.value;next()}}
+const pool=()=>items.filter(i=>(topic==="all"||i.t===topic)&&(mode!=="wrong"||(prog.wrong[i.id]||0)>0));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function stat(){const w=Object.values(prog.wrong).filter(v=>v>0).length;$("stat").innerHTML=`<span>이번 세션 <b>${sess.c}</b>/${sess.n}</span><span>오답노트 <b>${w}</b></span>`}
+function next(){
+ answered=false;const p=pool();stat();const c=$("card");
+ if(!p.length){c.innerHTML='<div class="q">'+(mode==="wrong"?"오답노트가 비었어요. 퀴즈부터 풀어보세요.":"문항이 없어요.")+'</div>';return}
+ // prefer previously wrong items
+ const wr=p.filter(i=>prog.wrong[i.id]>0);
+ cur=(wr.length&&Math.random()<.4)?rnd(wr):rnd(p);
+ if(mode==="ox"||mode==="wrong"&&Math.random()<.5)return renderOX();
+ renderMCQ();
+}
+function head(){return `<div class="tag">${T[cur.t]}</div>`}
+function renderOX(){cur.kind="ox";$("card").innerHTML=head()+`<div class="q">${esc(cur.s)}</div><div class="ox"><button id="o">O</button><button id="x">X</button></div><div id="fb"></div>`;$("o").onclick=()=>ansOX(true);$("x").onclick=()=>ansOX(false)}
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
+function done(ok,extra){if(answered)return;answered=true;sess.n++;if(ok)sess.c++;
+ if(ok){prog.ok[cur.id]=(prog.ok[cur.id]||0)+1;if(prog.wrong[cur.id]>0)prog.wrong[cur.id]--}else prog.wrong[cur.id]=(prog.wrong[cur.id]||0)+2;
+ save();stat();const fb=$("fb");fb.className="fb "+(ok?"ok":"bad");fb.innerHTML=(ok?"정답! ":"오답. ")+extra+(cur.n?`<br><span class="tag">메모: ${esc(cur.n)}</span>`:"")+`<div style="margin-top:10px"><button class="on" id="nx">다음</button></div>`;$("nx").onclick=next;$("nx").focus()}
+function ansOX(v){done(v===cur.ok,`이 진술은 <b>${cur.ok?"O (옳음)":"X (틀림)"}</b>`)}
+function renderMCQ(){
+ const same=items.filter(i=>i.t===cur.t&&i.id!==cur.id);
+ const others=items.filter(i=>i.id!==cur.id);
+ const findFalse=Math.random()<.6; // 옳지 않은 것 찾기
+ let correct=cur,need=cur.ok===!findFalse?null:null;
+ // choose question type; correct item must be false if findFalse else true
+ const want=findFalse?false:true;
+ const pick=(ok,n)=>shuffle((same.filter(i=>i.ok===ok).length>=n?same:others).filter(i=>i.ok===ok)).slice(0,n);
+ let right=cur.ok===want?cur:pick(want,1)[0];
+ const wrong=pick(!want,4).filter(i=>i.id!==right.id).slice(0,4);
+ const opts=shuffle([right,...wrong]);cur=right;cur.kind="mcq";
+ $("card").innerHTML=head()+`<div class="q">다음 중 ${want?"<b>옳은</b>":"<b>옳지 않은</b>"} 것은?</div><div class="opts" id="opts"></div><div id="fb"></div>`;
+ opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=(i+1)+". "+o.s;b.onclick=()=>{if(answered)return;[...$("opts").children].forEach((x,j)=>{if(opts[j].id===right.id)x.classList.add("ok");else if(x===b)x.classList.add("bad")});done(o.id===right.id,`정답은 <b>${opts.findIndex(z=>z.id===right.id)+1}번</b>.`+(o.id!==right.id?` 고른 선지: ${o.ok?"옳은":"틀린"} 진술.`:""))};$("opts").appendChild(b)});
+ // note shown on wrong options too via done()
+}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&answered)next()});
+$("cnt").textContent=items.length;renderBar();renderTopics();next();
+</script>
