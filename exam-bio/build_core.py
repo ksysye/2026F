@@ -4,7 +4,7 @@ T=b["topics"];items=b["items"]
 for n,i in enumerate(items):i["n0"]=n
 JOK=items[:244]  # 족보 PDF에서 옮긴 문항
 HI=["voice","eye","dental","heartsurg","cpr","memory","lifestyle","anxiety","cancer","forensic","sleep","headache"]
-MID=["vaccine","depress","genomics","wound","endo","walk","liver","gi","resp","death","child","cardio"]
+MID=[]
 REP="""## 0. 먼저 이것부터 (족보와 2024-1 중간고사 회상에 둘 다 나오는 것)
 - **성대 길이**: 성대는 점막(상피) 진동으로 소리를 만든다 / 성대가 길면 낮은 소리 / 여성 성대가 더 짧다 / 고음은 긴장도↑ / ⚠ **저음 때 성대가 길어진다 = 틀린 문장**
 - **불안**: ⚠ "불안수준이 높으면 안전상황 학습능력이 높고 불확실성에 감소된 반응" = 틀림 (실제: 안전 학습↓, 불확실성에 과민)
@@ -29,15 +29,14 @@ def sec(keys,title):
         if not L:continue
         out.append(f"\n### {T[t]}")
         tr=[i for i in L if not i["ok"]];ok=[i for i in L if i["ok"]]
-        cap=4 if t in HI else 3
-        L=tr[:6 if t in HI else 3]+ok[:cap]
+        cap=6
+        L=tr[:9]+ok[:cap]
         for i in sorted(L,key=lambda i:i["ref"][1] or 999):
             p=f"p.{i['ref'][1]}" if i["ref"][1] else "p.?"
             out.append(f"- `{p}` "+(i["s"] if i["ok"] else f"⚠ ~~{i['s']}~~"+(f" → {i['n']}" if i["n"] else "")))
     return out
-md=["# 인생개 기말 핵심 정리 (족보 중심)\n","12/10(목) 14:00 · 객관식. 족보 PDF 45쪽 + 2024-1 중간고사 회상 기준으로만 추렸어요. p.N = PPT 쪽수(자동 매칭).\n",REP]
+md=["# 인생개 기말 핵심 정리 (족보 중심)\n","12/10(목) 14:00 · 객관식. 인생개 파이널 정리(족보 PDF 45쪽) + 2024-1 중간고사 회상 기준. hwpx 정리본은 제외. p.N = PPT 쪽수(자동 매칭).\n",REP]
 md+=sec(HI,"1. 족보 핵심 (족보에 직접 나온 12개 주제)")
-md+=sec(MID,"2. 중간고사 회상 + 후반 강의 핵심")
 open("핵심정리.md","w",encoding="utf-8").write("\n".join(md)+"\n")
 # html from md (simple)
 def inline(s):

@@ -1,6 +1,6 @@
 import json,re,glob,os,sys
 B="/tmp/claude-0/-home-user-2026F/8af027db-002e-5911-ab27-4a355f99d104/scratchpad/bio/"
-d=json.load(open("bank/bank_ref.json",encoding="utf-8"))
+d=json.load(open("bank/bank_ref.json",encoding="utf-8"));d["items"]=d["items"][:244];HI=set(i["t"] for i in d["items"]);d["topics"]={k:v for k,v in d["topics"].items() if k in HI}
 LEC={}
 for it in d["items"]:
     f=it["ref"][0];LEC[f]=1

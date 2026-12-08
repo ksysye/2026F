@@ -1,8 +1,8 @@
 import json,re,html
 b=json.load(open("bank/bank_ref.json",encoding="utf-8"))
-T=b["topics"];items=b["items"]
+items=b["items"][:244];T={k:v for k,v in b["topics"].items() if k in set(i["t"] for i in items)}
 HI=["eye","dental","heartsurg","voice","cpr","memory","lifestyle","anxiety","cancer","forensic","sleep","headache"]
-order=HI+[k for k in T if k not in HI]
+order=[k for k in HI if k in T]
 md=["# 인간생명과학개론 기말 개념 총정리\n","시험 12/10(목) 14:00 · 객관식 · 주제당 2문항.  ★=족보에 직접 나온 주제(우선 암기). 각 줄 앞 `p.N`은 PPT 쪽수(자동 매칭). ⚠는 함정(틀린 진술)과 바로잡은 내용.\n"]
 for t in order:
     L=[i for i in items if i["t"]==t]
