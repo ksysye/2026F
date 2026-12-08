@@ -34,28 +34,32 @@ details{font-size:14px;color:var(--mut)}li{margin:2px 0}
 <script>
 const BANK=__BANK__;
 const items=BANK.items.map((x,i)=>({...x,id:i}));
-const T=BANK.topics;
-let mode="mcq",topic="all",cur=null,answered=false,prog={wrong:{},ok:{}},sess={n:0,c:0},db=null;
+const T=BANK.topics,EX=BANK.ex;
+let mode="mcq",exam={n:0,c:0,on:false},topic="all",cur=null,answered=false,prog={wrong:{},ok:{}},sess={n:0,c:0},db=null;
 const $=id=>document.getElementById(id);
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 const lp=ls("bio_prog");if(lp)prog=lp;
 let saveT=null;
 function save(){ls("bio_prog",prog);clearTimeout(saveT);saveT=setTimeout(()=>{if(db)db.doc("progress/main").set(prog).catch(()=>{})},800)}
 (async()=>{try{const c=window.claude&&await window.claude.use("db");if(!c)return;db=c;const s=await c.doc("progress/main").get();if(s.exists){const d=s.data();prog={wrong:{...d.wrong,...prog.wrong},ok:{...d.ok,...prog.ok}};stat()}}catch(e){}})();
-const MODES={mcq:"4지선다(옳지 않은 것/옳은 것)",ox:"O/X",wrong:"오답노트"};
+const MODES={mcq:"객관식 연습",exam:"모의고사 20문항",wrong:"오답노트",ox:"O/X",guide:"총정리(PPT쪽수)"};
 function renderBar(){$("modes").innerHTML="";for(const k in MODES){const b=document.createElement("button");b.textContent=MODES[k];b.className=k===mode?"on":"";b.onclick=()=>{mode=k;renderBar();next()};$("modes").appendChild(b)}}
 function renderTopics(){const s=$("topic");s.innerHTML='<option value="all">전체 주제</option>'+Object.keys(T).map(k=>`<option value="${k}">${T[k]} (${items.filter(i=>i.t===k).length})</option>`).join("");s.onchange=()=>{topic=s.value;next()}}
 const pool=()=>items.filter(i=>(topic==="all"||i.t===topic)&&(mode!=="wrong"||(prog.wrong[i.id]||0)>0));
+function refHtml(i){const e=i.r&&EX[i.r];return e?`<details open style="margin-top:8px"><summary>📄 PPT 근거: ${esc(e.l)} · p.${e.p}</summary><div style="white-space:pre-wrap">${esc(e.x)}</div></details>`:`<div class="tag" style="margin-top:6px">PPT 쪽수 자동매칭 안 됨(이미지 슬라이드일 수 있음)</div>`}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function stat(){const w=Object.values(prog.wrong).filter(v=>v>0).length;$("stat").innerHTML=`<span>이번 세션 <b>${sess.c}</b>/${sess.n}</span><span>오답노트 <b>${w}</b></span>`}
 function next(){
+ if(mode==="guide")return guide();
+ if(mode==="exam"&&!exam.on){exam={n:0,c:0,on:true}}
+ if(mode==="exam"&&exam.n>=20){exam.on=false;$("card").innerHTML=`<div class="q">모의고사 끝: ${exam.c} / 20</div><div class="tag">다시 하려면 "모의고사 20문항"을 누르세요.</div>`;return}
  answered=false;const p=pool();stat();const c=$("card");
  if(!p.length){c.innerHTML='<div class="q">'+(mode==="wrong"?"오답노트가 비었어요. 퀴즈부터 풀어보세요.":"문항이 없어요.")+'</div>';return}
  // prefer previously wrong items
  const wr=p.filter(i=>prog.wrong[i.id]>0);
  cur=(wr.length&&Math.random()<.4)?rnd(wr):rnd(p);
- if(mode==="ox"||mode==="wrong"&&Math.random()<.5)return renderOX();
+ if(mode==="ox")return renderOX();
  renderMCQ();
 }
 function head(){return `<div class="tag">${T[cur.t]}</div>`}
@@ -63,9 +67,11 @@ function renderOX(){cur.kind="ox";$("card").innerHTML=head()+`<div class="q">${e
 function esc(s){return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
 function done(ok,extra){if(answered)return;answered=true;sess.n++;if(ok)sess.c++;
  if(ok){prog.ok[cur.id]=(prog.ok[cur.id]||0)+1;if(prog.wrong[cur.id]>0)prog.wrong[cur.id]--}else prog.wrong[cur.id]=(prog.wrong[cur.id]||0)+2;
- save();stat();const fb=$("fb");fb.className="fb "+(ok?"ok":"bad");fb.innerHTML=(ok?"정답! ":"오답. ")+extra+(cur.n?`<br><span class="tag">메모: ${esc(cur.n)}</span>`:"")+`<div style="margin-top:10px"><button class="on" id="nx">다음</button></div>`;$("nx").onclick=next;$("nx").focus()}
+ save();stat();const fb=$("fb");fb.className="fb "+(ok?"ok":"bad");if(mode==="exam"){exam.n++;if(ok)exam.c++}
+ fb.innerHTML=(ok?"정답! ":"오답. ")+extra+(cur.n?`<br><span class="tag">메모: ${esc(cur.n)}</span>`:"")+refHtml(cur)+`<div style="margin-top:10px"><button class="on" id="nx">다음</button></div>`;$("nx").onclick=next;$("nx").focus()}
 function ansOX(v){done(v===cur.ok,`이 진술은 <b>${cur.ok?"O (옳음)":"X (틀림)"}</b>`)}
 function renderMCQ(){
+ if(mode==="guide")return;
  const same=items.filter(i=>i.t===cur.t&&i.id!==cur.id);
  const others=items.filter(i=>i.id!==cur.id);
  const findFalse=Math.random()<.6; // 옳지 않은 것 찾기
@@ -80,6 +86,14 @@ function renderMCQ(){
  opts.forEach((o,i)=>{const b=document.createElement("button");b.className="opt";b.textContent=(i+1)+". "+o.s;b.onclick=()=>{if(answered)return;[...$("opts").children].forEach((x,j)=>{if(opts[j].id===right.id)x.classList.add("ok");else if(x===b)x.classList.add("bad")});done(o.id===right.id,`정답은 <b>${opts.findIndex(z=>z.id===right.id)+1}번</b>.`+(o.id!==right.id?` 고른 선지: ${o.ok?"옳은":"틀린"} 진술.`:""))};$("opts").appendChild(b)});
  // note shown on wrong options too via done()
 }
+function guide(){
+ const c=$("card");const list=items.filter(i=>(topic==="all"||i.t===topic));const by={};
+ list.forEach(i=>{const k=i.r||"none:"+i.t;(by[k]=by[k]||[]).push(i)});
+ const keys=Object.keys(by).sort((a,b)=>{const ta=by[a][0].t,tb=by[b][0].t;if(ta!==tb)return ta<tb?-1:1;const pa=+(a.split(":")[1])||999,pb=+(b.split(":")[1])||999;return pa-pb});
+ let h='<div class="sub">주제별로, 슬라이드 쪽수 순. 굵은 O=옳은 진술, X=함정 진술.</div>';let lastT="";
+ keys.forEach(k=>{const g=by[k],t=g[0].t;if(t!==lastT){h+=`<h2 style="font-size:17px;margin:14px 0 4px">${esc(T[t])}</h2>`;lastT=t}
+  const e=EX[k];h+=`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="tag"><b>${e?esc(e.l)+" · p."+e.p:"쪽수 미매칭"}</b></div>${e?`<div class="tag" style="white-space:pre-wrap">${esc(e.x)}</div>`:""}<ul>${g.map(i=>`<li><b>${i.ok?"O":"X"}</b> ${esc(i.s)}${i.n?` <span class="tag">(${esc(i.n)})</span>`:""}</li>`).join("")}</ul></div>`});
+ c.innerHTML=h}
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&answered)next()});
 $("cnt").textContent=items.length;renderBar();renderTopics();next();
 </script>
