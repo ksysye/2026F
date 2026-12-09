@@ -59,11 +59,11 @@ function home(){
   const w=Object.keys(store.wrong).length;
   app.innerHTML=`<h1>인생개 족보 퀴즈</h1><p class="sub">기말 12/10(목) 14:00 · 83동 404호. 선택하면 바로 채점됩니다.</p>
   <div class="panel"><h2 style="margin-top:0">문제 범위</h2>
-  ${['A','C','B'].map(g=>`<label class="opt"><input type="checkbox" name="g" value="${g}" ${g!=='B'?'checked':''}><div><b>${GN[g]} (${cnt(g)}문항)</b><span>${g==='A'?'정답표 있음. (?) 표시는 추정 정답':g==='C'?'족보 진술을 4지선다로 바꾼 문제, 해설 있음':'원문 그대로. 정답이 원본에 서식으로만 있어 자기 채점'}</span></div></label>`).join('')}
+  ${['A','C','B'].map(g=>`<label class="opt"><input type="checkbox" name="g" value="${g}" checked><div><b>${GN[g]} (${cnt(g)}문항)</b><span>${g==='A'?'구 기출과 대조해 정답 복원. 일부는 추정 정답 표시':g==='C'?'족보 진술을 4지선다로 바꾼 문제, 해설 있음':'원문 그대로. 정답은 시험지 파일의 밑줄 표시에서 복원'}</span></div></label>`).join('')}
   <h2>문항 수</h2><div class="row" id="cnt">${[10,20,40,0].map((n,i)=>`<button class="seg" data-n="${n}" aria-pressed="${n===20}">${n||'전체'}</button>`).join('')}</div>
   <h2>순서</h2><div class="row" id="ord"><button class="seg" data-o="1" aria-pressed="true">섞기</button><button class="seg" data-o="0" aria-pressed="false">원본 순서</button></div>
   <div class="act"><button class="pri" id="go">시작</button><button id="wr" ${w?'':'disabled'}>오답노트 ${w}문항 풀기</button></div></div>
-  <p class="small">정답 미확인 문제는 풀이 후 "맞았다/틀렸다"를 직접 표시하세요. 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+  <p class="small">정답을 확인하지 못한 일부 문제는 풀이 후 "맞았다/틀렸다"를 직접 표시합니다. 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   let n=20,o=1;
   app.querySelectorAll('#cnt .seg').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('#cnt .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   app.querySelectorAll('#ord .seg').forEach(b=>b.onclick=()=>{o=+b.dataset.o;app.querySelectorAll('#ord .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
