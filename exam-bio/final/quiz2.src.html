@@ -44,11 +44,34 @@ button.seg[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);bo
 <div class="wrap" id="app"></div>
 <script>
 const Q=__DATA__;
-const LS='insaenggae-quiz-v1';
-let store={wrong:{},done:{}};
-try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s)store=s}catch(e){}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
-Q.forEach((x,i)=>x.id=x.g+i);
+const LS='insaenggae-quiz-v2';
+let st={};let dbDoc=null,synced=false;
+try{st=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
+const wrongIds=()=>Object.keys(st).filter(k=>st[k].ok===0);
+let saveT=null;
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{if(dbDoc&&synced)dbDoc.set({st}).catch(()=>{})},600);
+}
+function merge(a,b){const o={...a};for(const k in b){if(!o[k]||b[k].t>o[k].t)o[k]=b[k]}return o}
+(async()=>{
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    dbDoc=db.doc('data/users/'+id+'/progress/main');
+    const snap=await dbDoc.get();
+    if(snap.exists&&snap.data()&&snap.data().st)st=merge(snap.data().st,st);
+    else if(snap.metadata&&snap.metadata.fromCache)return;
+    synced=true;
+    try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}
+    await dbDoc.set({st});
+    if(!sess)home();
+  }catch(e){}
+})();
+const hs=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(36)};
+Q.forEach(x=>x.id=x.g+hs(x.q+'|'+x.c.join('|')));
 const GN={A:'2018-1 중간 원문',B:'2014~2016 기출 원문',C:'족보 내용 기반 새 문제'};
 const app=document.getElementById('app');
 let sess=null;
@@ -56,22 +79,22 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function home(){
   const cnt=g=>Q.filter(x=>x.g===g).length;
-  const w=Object.keys(store.wrong).length;
-  app.innerHTML=`<h1>인생개 족보 퀴즈</h1><p class="sub">기말 12/10(목) 14:00 · 83동 404호. 선택하면 바로 채점됩니다.</p>
+  const w=wrongIds().length,dn=Object.keys(st).length,okc=Object.values(st).filter(v=>v.ok).length;
+  app.innerHTML=`<h1>인생개 족보 퀴즈</h1><p class="sub">기말 12/10(목) 14:00 · 83동 404호. 선택하면 바로 채점됩니다.</p>${dn?`<div class="panel" style="margin-bottom:12px"><b>지금까지 ${dn}문항 풀이</b> · 정답 ${okc} · 오답 ${w}<div class="bar"><i style="width:${dn/Q.length*100}%"></i></div><span class="small">전체 ${Q.length}문항 중 ${Math.round(dn/Q.length*100)}%. 기록은 계정에 저장되어 다시 들어와도 유지됩니다.</span></div>`:``}
   <div class="panel"><h2 style="margin-top:0">문제 범위</h2>
   ${['A','C','B'].map(g=>`<label class="opt"><input type="checkbox" name="g" value="${g}" checked><div><b>${GN[g]} (${cnt(g)}문항)</b><span>${g==='A'?'구 기출과 대조해 정답 복원. 일부는 추정 정답 표시':g==='C'?'족보 진술을 4지선다로 바꾼 문제, 해설 있음':'원문 그대로. 정답은 시험지 파일의 밑줄 표시에서 복원'}</span></div></label>`).join('')}
-  <h2>문항 수</h2><div class="row" id="cnt">${[10,20,40,0].map((n,i)=>`<button class="seg" data-n="${n}" aria-pressed="${n===20}">${n||'전체'}</button>`).join('')}</div>
+  <label class="opt" style="margin-top:12px"><input type="checkbox" id="fresh"><div><b>아직 안 푼 문제만</b><span>이미 푼 문항은 제외</span></div></label><h2>문항 수</h2><div class="row" id="cnt">${[10,20,40,0].map((n,i)=>`<button class="seg" data-n="${n}" aria-pressed="${n===20}">${n||'전체'}</button>`).join('')}</div>
   <h2>순서</h2><div class="row" id="ord"><button class="seg" data-o="1" aria-pressed="true">섞기</button><button class="seg" data-o="0" aria-pressed="false">원본 순서</button></div>
   <div class="act"><button class="pri" id="go">시작</button><button id="wr" ${w?'':'disabled'}>오답노트 ${w}문항 풀기</button></div></div>
-  <p class="small">정답을 확인하지 못한 일부 문제는 풀이 후 "맞았다/틀렸다"를 직접 표시합니다. 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+  <p class="small">정답을 확인하지 못한 일부 문제는 풀이 후 "맞았다/틀렸다"를 직접 표시합니다. 풀이 기록은 계정에 저장됩니다.</p>`;
   let n=20,o=1;
   app.querySelectorAll('#cnt .seg').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('#cnt .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   app.querySelectorAll('#ord .seg').forEach(b=>b.onclick=()=>{o=+b.dataset.o;app.querySelectorAll('#ord .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   document.getElementById('go').onclick=()=>{
     const gs=[...app.querySelectorAll('input[name=g]:checked')].map(x=>x.value);
-    let L=Q.filter(x=>gs.includes(x.g));if(!L.length)return;
+    let L=Q.filter(x=>gs.includes(x.g)&&!(document.getElementById('fresh').checked&&st[x.id]));if(!L.length)return;
     if(o)L=shuffle(L);if(n)L=L.slice(0,n);start(L)};
-  document.getElementById('wr').onclick=()=>start(shuffle(Q.filter(x=>store.wrong[x.id])));
+  document.getElementById('wr').onclick=()=>start(shuffle(Q.filter(x=>st[x.id]&&st[x.id].ok===0)));
 }
 function start(L){sess={L,i:0,r:[],ans:null};show()}
 function show(){
@@ -105,7 +128,7 @@ function pick(j){
 }
 function record(x,ok){
   sess.r.push({x,ok});
-  if(ok){delete store.wrong[x.id];store.done[x.id]=1}else{store.wrong[x.id]=1}
+  st[x.id]={ok:ok?1:0,t:Date.now()};
   save();
 }
 function result(){
