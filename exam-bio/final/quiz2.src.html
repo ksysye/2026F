@@ -1,0 +1,121 @@
+<title>인생개 족보 퀴즈</title>
+<meta name="claude:search" content="서울대 인간생명과학개론 기말 대비 객관식 퀴즈. 2018 중간고사 원문, 2014~2016 기출, 족보에서 만든 문제를 풀고 오답노트로 다시 풀 수 있다. 문제 은행 퀴즈, 족보 연습장.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* layout: 한 컬럼 카드. 문제 한 개씩, 선택 즉시 채점, 하단에 진행 상황 */
+:root{--bg:#f6f7f4;--fg:#1d2420;--mut:#5d6a62;--card:#ffffff;--line:#d9dfd9;--accent:#1f6f55;--accent-fg:#ffffff;--ok:#1b7a43;--okbg:#e2f3e8;--bad:#b3362b;--badbg:#fbe6e3;--warn:#8a6100;--warnbg:#fbf0d3;--f:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--fg:#e8ede9;--mut:#9aa8a0;--card:#1c2420;--line:#2f3a34;--accent:#5cc9a0;--accent-fg:#08231a;--ok:#6fd49a;--okbg:#163326;--bad:#ff8f84;--badbg:#3a1d1a;--warn:#e8c25b;--warnbg:#33290f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a17;--fg:#e8ede9;--mut:#9aa8a0;--card:#1c2420;--line:#2f3a34;--accent:#5cc9a0;--accent-fg:#08231a;--ok:#6fd49a;--okbg:#163326;--bad:#ff8f84;--badbg:#3a1d1a;--warn:#e8c25b;--warnbg:#33290f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);font-size:15px;line-height:1.6;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:22px;margin:0 0 2px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 18px;font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;flex:1 1 100%;min-width:0}
+label.opt input{margin-top:5px}
+label.opt b{display:block}
+label.opt span{color:var(--mut);font-size:12.5px}
+h2{font-size:13px;letter-spacing:.04em;color:var(--mut);margin:16px 0 8px;font-weight:700}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:9px 14px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+button.seg{flex:1 1 auto}
+button.seg[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:12.5px;flex-wrap:wrap}
+.q{font-size:16.5px;font-weight:500;margin:10px 0 12px;text-wrap:pretty}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.ch{display:flex;flex-direction:column;gap:8px}
+.ch button{text-align:left;display:flex;gap:10px;min-width:0;padding:11px 12px}
+.ch button .n{font-variant-numeric:tabular-nums;color:var(--mut);flex:none;width:1.3em}
+.ch button.ok{background:var(--okbg);border-color:var(--ok)}
+.ch button.bad{background:var(--badbg);border-color:var(--bad)}
+.ch button.pick{border-color:var(--accent);border-width:2px}
+.note{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:14px}
+.note.ok{background:var(--okbg);color:var(--ok)}.note.bad{background:var(--badbg);color:var(--bad)}.note.warn{background:var(--warnbg);color:var(--warn)}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.big{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}
+.list{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--mut)}
+.small{font-size:12.5px;color:var(--mut)}
+</style>
+<div class="wrap" id="app"></div>
+<script>
+const Q=__DATA__;
+const LS='insaenggae-quiz-v1';
+let store={wrong:{},done:{}};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s)store=s}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+Q.forEach((x,i)=>x.id=x.g+i);
+const GN={A:'2018-1 중간 원문',B:'2014~2016 기출 원문',C:'족보 내용 기반 새 문제'};
+const app=document.getElementById('app');
+let sess=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function home(){
+  const cnt=g=>Q.filter(x=>x.g===g).length;
+  const w=Object.keys(store.wrong).length;
+  app.innerHTML=`<h1>인생개 족보 퀴즈</h1><p class="sub">기말 12/10(목) 14:00 · 83동 404호. 선택하면 바로 채점됩니다.</p>
+  <div class="panel"><h2 style="margin-top:0">문제 범위</h2>
+  ${['A','C','B'].map(g=>`<label class="opt"><input type="checkbox" name="g" value="${g}" ${g!=='B'?'checked':''}><div><b>${GN[g]} (${cnt(g)}문항)</b><span>${g==='A'?'정답표 있음. (?) 표시는 추정 정답':g==='C'?'족보 진술을 4지선다로 바꾼 문제, 해설 있음':'원문 그대로. 정답이 원본에 서식으로만 있어 자기 채점'}</span></div></label>`).join('')}
+  <h2>문항 수</h2><div class="row" id="cnt">${[10,20,40,0].map((n,i)=>`<button class="seg" data-n="${n}" aria-pressed="${n===20}">${n||'전체'}</button>`).join('')}</div>
+  <h2>순서</h2><div class="row" id="ord"><button class="seg" data-o="1" aria-pressed="true">섞기</button><button class="seg" data-o="0" aria-pressed="false">원본 순서</button></div>
+  <div class="act"><button class="pri" id="go">시작</button><button id="wr" ${w?'':'disabled'}>오답노트 ${w}문항 풀기</button></div></div>
+  <p class="small">정답 미확인 문제는 풀이 후 "맞았다/틀렸다"를 직접 표시하세요. 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+  let n=20,o=1;
+  app.querySelectorAll('#cnt .seg').forEach(b=>b.onclick=()=>{n=+b.dataset.n;app.querySelectorAll('#cnt .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  app.querySelectorAll('#ord .seg').forEach(b=>b.onclick=()=>{o=+b.dataset.o;app.querySelectorAll('#ord .seg').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  document.getElementById('go').onclick=()=>{
+    const gs=[...app.querySelectorAll('input[name=g]:checked')].map(x=>x.value);
+    let L=Q.filter(x=>gs.includes(x.g));if(!L.length)return;
+    if(o)L=shuffle(L);if(n)L=L.slice(0,n);start(L)};
+  document.getElementById('wr').onclick=()=>start(shuffle(Q.filter(x=>store.wrong[x.id])));
+}
+function start(L){sess={L,i:0,r:[],ans:null};show()}
+function show(){
+  const s=sess,x=s.L[s.i];
+  if(!x)return result();
+  s.ans=null;
+  app.innerHTML=`<div class="meta"><span>${s.i+1} / ${s.L.length}</span><span class="tag">${esc(x.src)}</span></div>
+  <div class="bar"><i style="width:${s.i/s.L.length*100}%"></i></div>
+  <div class="panel"><div class="q">${esc(x.q)}</div><div class="ch" id="ch">${x.c.map((c,j)=>`<button data-j="${j+1}"><span class="n">${j+1}</span><span>${esc(c)}</span></button>`).join('')}</div><div id="fb"></div><div class="act" id="nx"></div></div>
+  <div class="act"><button id="quit">그만하기</button></div>`;
+  document.getElementById('quit').onclick=home;
+  app.querySelectorAll('#ch button').forEach(b=>b.onclick=()=>pick(+b.dataset.j));
+}
+function pick(j){
+  const s=sess,x=s.L[s.i];if(s.ans)return;s.ans=j;
+  const bs=[...app.querySelectorAll('#ch button')];bs.forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb'),nx=document.getElementById('nx');
+  const next=()=>{const b=document.createElement('button');b.className='pri';b.textContent=s.i+1<s.L.length?'다음':'결과 보기';b.onclick=()=>{s.i++;show()};nx.appendChild(b);b.focus()};
+  if(x.a){
+    const ok=j===x.a;bs[x.a-1].classList.add('ok');if(!ok)bs[j-1].classList.add('bad');
+    fb.innerHTML=`<div class="note ${ok?'ok':'bad'}">${ok?'정답':'오답 · 정답은 '+x.a+'번'}${x.u?' (추정 정답)':''}${x.n?'<br>'+esc(x.n):''}</div>`;
+    record(x,ok);next();
+  }else{
+    bs[j-1].classList.add('pick');
+    fb.innerHTML='<div class="note warn">이 문제는 정답이 확인되지 않았습니다. 26장 정리나 PPT로 확인한 뒤 표시하세요.</div>';
+    const a=document.createElement('button');a.textContent='맞았다';a.onclick=()=>{record(x,true);nx.innerHTML='';next()};
+    const b=document.createElement('button');b.textContent='틀렸다';b.onclick=()=>{record(x,false);nx.innerHTML='';next()};
+    const c=document.createElement('button');c.textContent='건너뛰기';c.onclick=()=>{s.r.push({x,ok:null});nx.innerHTML='';next()};
+    nx.append(a,b,c);
+  }
+}
+function record(x,ok){
+  sess.r.push({x,ok});
+  if(ok){delete store.wrong[x.id];store.done[x.id]=1}else{store.wrong[x.id]=1}
+  save();
+}
+function result(){
+  const R=sess.r.filter(r=>r.ok!==null),ok=R.filter(r=>r.ok).length;
+  const bad=R.filter(r=>!r.ok);
+  app.innerHTML=`<h1>결과</h1><div class="panel"><div class="big">${ok} / ${R.length}</div><div class="small">${R.length?Math.round(ok/R.length*100):0}% 정답</div>
+  ${bad.length?`<h2>틀린 문제</h2><ul class="list">${bad.map(r=>`<li>${esc(r.x.q.slice(0,80))}${r.x.a?' → '+r.x.a+'번':''}</li>`).join('')}</ul>`:''}
+  <div class="act"><button class="pri" id="again">${bad.length?'틀린 문제 다시 풀기':'처음으로'}</button><button id="h">처음으로</button></div></div>`;
+  document.getElementById('h').onclick=home;
+  document.getElementById('again').onclick=()=>bad.length?start(shuffle(bad.map(r=>r.x))):home();
+}
+home();
+</script>
